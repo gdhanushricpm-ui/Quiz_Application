@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern React Quiz App</title>
+    <meta name="description" content="A beautiful, interactive quiz application built with React.">
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="root"></div>
+    <!-- Application Logic -->
+    <script type="text/babel">
+const { useState, useEffect } = React;
+
+// --- Data ---
+const quizData = [
+  {
+    question: "What does HTML stand for?",
+    options: [
+      "Hyper Text Preprocessor",
+      "Hyper Text Markup Language",
+      "Hyper Text Multiple Language",
+      "Hyper Tool Multi Language"
+    ],
+    answer: 1
+  },
+  {
+    question: "Which CSS property is used to control the spacing between elements?",
+    options: ["margin", "padding", "spacing", "border"],
+    answer: 0
+  },
+  {
+    question: "What is the correct way to write a JavaScript array?",
+    options: [
+      "var colors = (1:'red', 2:'green', 3:'blue')",
+      "var colors = ['red', 'green', 'blue']",
+      "var colors = 1 = ('red'), 2 = ('green'), 3 = ('blue')",
+      "var colors = 'red', 'green', 'blue'"
+    ],
+    answer: 1
+  },
+  {
+    question: "How do you create a function in JavaScript?",
+    options: [
+      "function = myFunction()",
+      "function:myFunction()",
+      "function myFunction()",
+      "create myFunction()"
+    ],
+    answer: 2
+  },
+  {
+    question: "In React, what is used to pass data to a component from outside?",
+    options: ["setState", "render with arguments", "PropTypes", "props"],
+    answer: 3
+  }
+];
+
+// --- Icons (SVG) ---
+const CheckIcon = () => (
+  <svg className="icon" viewBox="0 0 24 24">
+    <polyline points="20 6 9 17 4 12"></polyline>
+  </svg>
+);
+
+const XIcon = () => (
+  <svg className="icon" viewBox="0 0 24 24">
+    <line x1="18" y1="6" x2="6" y2="18"></line>
+    <line x1="6" y1="6" x2="18" y2="18"></line>
+  </svg>
+);
+
+const CodeIcon = () => (
+  <svg className="icon" style={{width: '48px', height: '48px', margin: '0 auto 20px', display: 'block', color: 'var(--primary)'}} viewBox="0 0 24 24">
+    <polyline points="16 18 22 12 16 6"></polyline>
+    <polyline points="8 6 2 12 8 18"></polyline>
+  </svg>
+);
+
+// --- Components ---
+
+function StartScreen({ onStart }) {
+  return (
+    <div style={{ textAlign: 'center' }}>
+      <CodeIcon />
+      <h1>DevQuiz Pro</h1>
+      <p>Test your web development knowledge with this interactive quiz.</p>
+      <button className="btn btn-primary" onClick={onStart}>
+        Start Challenge
+      </button>
+    </div>
+  );
+}
+
+function QuestionCard({ questionData, currentQuestion, totalQuestions, onAnswer }) {
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [isAnswered, setIsAnswered] = useState(false);
+
+  // Reset state when question changes
+  useEffect(() => {
+    setSelectedOption(null);
+    setIsAnswered(false);
+  }, [questionData]);
+
+  const handleOptionClick = (index) => {
+    if (isAnswered) return;
+    setSelectedOption(index);
+    setIsAnswered(true);
+    
+    // Wait a moment before moving to the next question
+    setTimeout(() => {
+      onAnswer(index === questionData.answer);
+    }, 1200);
+  };
+
+  const progressPercentage = ((currentQuestion) / totalQuestions) * 100;
+
+  return (
+    <div style={{ animation: 'fadeUp 0.4s ease-out' }}>
+      <div className="header">
+        <span className="badge">Web Dev</span>
+        <span className="question-count">Question {currentQuestion + 1} of {totalQuestions}</span>
+      </div>
+      
+      <div className="progress-container">
+        <div className="progress-bar" style={{ width: `${progressPercentage}%` }}></div>
+      </div>
+
+      <h2>{questionData.question}</h2>
+
+      <div className="options-container">
+        {questionData.options.map((option, index) => {
+          let className = "btn option-btn";
+          if (isAnswered) {
+            if (index === questionData.answer) {
+              className += " correct";
+            } else if (index === selectedOption) {
+              className += " wrong";
+            }
+          }
+
+          return (
+            <button
+              key={index}
+              className={className}
+              onClick={() => handleOptionClick(index)}
+              disabled={isAnswered}
+            >
+              <span>{option}</span>
+              {isAnswered && index === questionData.answer && <CheckIcon />}
+              {isAnswered && index === selectedOption && index !== questionData.answer && <XIcon />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ResultScreen({ score, totalQuestions, onRestart }) {
+  const percentage = Math.round((score / totalQuestions) * 100);
+  let message = "";
+  if (percentage === 100) message = "Perfect! You're a coding master.";
+  else if (percentage >= 80) message = "Excellent work! Almost perfect.";
+  else if (percentage >= 50) message = "Good job! Keep practicing.";
+  else message = "Keep learning! Every mistake is a lesson.";
+
+  return (
+    <div style={{ textAlign: 'center', animation: 'fadeUp 0.6s ease-out' }}>
+      <h1>Quiz Complete!</h1>
+      <div className="score-container">
+        <div className="score-circle">
+          {score}/{totalQuestions}
+        </div>
+        <h2>{message}</h2>
+        <p>You scored {percentage}% on this quiz.</p>
+      </div>
+      <button className="btn btn-primary" onClick={onRestart}>
+        Play Again
+      </button>
+    </div>
+  );
+}
+
+// --- Main App ---
+function App() {
+  const [gameState, setGameState] = useState('start'); // start, quiz, result
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(0);
+
+  const startQuiz = () => {
+    setGameState('quiz');
+    setCurrentQuestionIndex(0);
+    setScore(0);
+  };
+
+  const handleAnswer = (isCorrect) => {
+    if (isCorrect) {
+      setScore(prev => prev + 1);
+    }
+    
+    if (currentQuestionIndex < quizData.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+    } else {
+      setGameState('result');
+    }
+  };
+
+  return (
+    <>
+      <div className="blob blob-1"></div>
+      <div className="blob blob-2"></div>
+      <div className="app-container">
+        {gameState === 'start' && <StartScreen onStart={startQuiz} />}
+        {gameState === 'quiz' && (
+          <QuestionCard
+            questionData={quizData[currentQuestionIndex]}
+            currentQuestion={currentQuestionIndex}
+            totalQuestions={quizData.length}
+            onAnswer={handleAnswer}
+          />
+        )}
+        {gameState === 'result' && (
+          <ResultScreen
+            score={score}
+            totalQuestions={quizData.length}
+            onRestart={startQuiz}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+    </script>
+</body>
+</html>
